@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A surprise for you</title><link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head>
+<body data-scene="welcome">
+<div class="neb"></div><div class="rays"></div><canvas id="fx"></canvas>
+<button id="play" class="mc">♫ Play</button><button id="mute" class="mc">🔊</button>
+<audio id="bgm" src="assets/music/background-music.mp3" loop preload="auto"></audio>
+
+<section id="welcome" class="on"><div class="gem">🎁</div><h1 id="hello"></h1><button class="btn" id="open">Open your surprise</button></section>
+
+<section id="lock"><div class="door"><div class="lk" id="lk"><i></i><b></b></div>
+<h2>The magic door is locked</h2>
+<input id="pw" type="password" inputmode="numeric" autocomplete="off" placeholder="Secret code" aria-label="Password">
+<button class="btn" id="unlock">Unlock</button><p id="err" aria-live="polite"></p></div></section>
+
+<section id="main"><h2>Catch a letter</h2><div id="sky"></div><button class="btn" id="toEnd" hidden>See the final surprise</button></section>
+
+<section id="end"><h1 class="hny">Happy New Year<span>2027</span></h1><p id="final"></p>
+<div class="bar"><i id="prog"></i></div><p id="clock"></p>
+<div><button class="btn" id="replay">Replay celebration</button> <button class="btn alt" id="stop">Stop fireworks</button> <button class="btn alt" id="back">Read letters again</button></div></section>
+
+<div id="modal" role="dialog" aria-modal="true"><div class="card" id="card">
+<div class="env"><div class="flap"></div><span>💌</span></div>
+<div class="paper"><button id="close" aria-label="Close">✕</button><h3 id="ttl"></h3><p id="msg"></p>
+<nav><button class="btn alt" id="prev">Previous</button><button class="btn" id="next">Next</button></nav></div></div></div>
+<script src="messages.js"></script><script src="script.js"></script></body></html>

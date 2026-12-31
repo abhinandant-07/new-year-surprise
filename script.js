@@ -1,0 +1,222 @@
+const $ = id => document.getElementById(id);
+const M = surpriseMessages, keys = Object.keys(M).filter(k => k !== 'welcome' && k !== 'finalMessage');
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[rnd(0, a.length) | 0];
+const COLORS = ['#ff2fb3', '#20e6ff', '#ffd23f', '#9d5cff', '#4dff9a', '#ff6b3d'];
+
+// ---------- typing effect ----------
+const typing = new Map();
+function type(el, text = '') {
+  clearInterval(typing.get(el));
+  const chars = window.Intl && Intl.Segmenter ? [...new Intl.Segmenter().segment(text)].map(s => s.segment) : [...text];
+  let i = 0; el.textContent = '';
+  typing.set(el, setInterval(() => {
+    el.textContent += chars[i++] || ''; el.scrollTop = el.scrollHeight;
+    if (i >= chars.length) clearInterval(typing.get(el));
+  }, 40));
+  el.onclick = () => { clearInterval(typing.get(el)); el.textContent = text; }; // tap to skip
+}
+
+function show(name) {
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === name));
+  document.body.dataset.scene = name;
+}
+
+// ---------- music ----------
+const bgm = $('bgm'); bgm.volume = .5;
+const playMusic = () => bgm.play().catch(() => {});
+$('play').onclick = () => bgm.paused ? playMusic() : bgm.pause();
+bgm.onplay = () => $('play').textContent = '❚❚ Pause';
+bgm.onpause = () => $('play').textContent = '♫ Play';
+$('mute').onclick = () => { bgm.muted = !bgm.muted; $('mute').textContent = bgm.muted ? '🔇' : '🔊'; };
+
+// ---------- welcome and lock ----------
+type($('hello'), M.welcome);
+$('open').onclick = () => { playMusic(); show('lock'); crackers(5); };
+let unlocking = false;
+function unlock() {
+  if (unlocking) return;
+  if ($('pw').value.trim() !== '2603') {
+    const door = document.querySelector('.door');
+    door.classList.remove('shake'); void door.offsetWidth; door.classList.add('shake');
+    $('err').textContent = 'Oopsie! The fairies say that’s not the code 🧚 Try again.';
+    $('pw').value = ''; return;
+  }
+  unlocking = true; $('lk').classList.add('open'); $('err').textContent = 'The door is opening ✨';
+  crackers(7);
+  setTimeout(() => { show('main'); crackers(6); }, 1600);
+}
+$('unlock').onclick = unlock;
+$('pw').onkeydown = e => { if (e.key === 'Enter') unlock(); };
+
+// ---------- floating letters ----------
+const SHAPES = ['♥', '★', '🦋', '●', '✿', '✦'], seen = new Set();
+let current = 0;
+const label = k => k.replace(/^letter/, '');
+keys.forEach((k, i) => {
+  const b = document.createElement('button');
+  b.className = 'obj'; b.style.setProperty('--c', COLORS[i % 6]);
+  b.style.animationDelay = -i * .9 + 's'; b.style.animationDuration = 4 + i % 3 + 's';
+  b.innerHTML = `<i style="color:${COLORS[i % 6]}">${SHAPES[i % 6]}</i><span></span>`;
+  b.lastChild.textContent = label(k); b.setAttribute('aria-label', 'Open letter ' + label(k));
+  b.onclick = () => { if (!$('modal').classList.contains('on')) openLetter(i, b); };
+  $('sky').append(b);
+});
+function openLetter(i, from) {
+  current = i;
+  const card = $('card'), r = from && from.getBoundingClientRect();
+  card.style.setProperty('--x', r ? r.x + r.width / 2 - innerWidth / 2 + 'px' : '60vw');
+  card.style.setProperty('--y', r ? r.y + r.height / 2 - innerHeight / 2 + 'px' : '0px');
+  $('modal').classList.remove('on'); void card.offsetWidth; // restart animations
+  card.className = 'card v' + i % 4; $('modal').classList.add('on');
+  $('ttl').textContent = 'Letter ' + label(keys[i]); $('msg').textContent = ''; clearInterval(typing.get($('msg')));
+  clearTimeout(openLetter.t); openLetter.t = setTimeout(() => type($('msg'), M[keys[i]]), 2000);
+  $('prev').disabled = !i; $('prev').style.opacity = i ? 1 : .4;
+  $('next').textContent = i === keys.length - 1 ? 'Celebrate 🎆' : 'Next';
+  seen.add(i); $('sky').children[i].classList.add('seen');
+  $('toEnd').hidden = seen.size < keys.length;
+  burst(innerWidth / 2, innerHeight / 2, 80); crackers(3, true); setTimeout(() => $('modal').classList.contains('on') && crackers(5, true), 1400);
+}
+function closeLetter() { clearTimeout(openLetter.t); clearInterval(typing.get($('msg'))); $('modal').classList.remove('on'); crackers(2); }
+$('close').onclick = closeLetter;
+$('prev').onclick = () => current && openLetter(current - 1);
+$('next').onclick = () => current < keys.length - 1 ? openLetter(current + 1) : celebrate();
+addEventListener('keydown', e => { if (e.key === 'Escape') closeLetter(); });
+
+// ---------- finale ----------
+let party = false, elapsed = 0, wait = 0;
+function celebrate() {
+  closeLetter(); show('end'); playMusic();
+  party = true; elapsed = 0; wait = 0; sparks = []; rockets = [];
+  $('stop').textContent = 'Stop fireworks';
+  type($('final'), M.finalMessage); crackers(10);
+}
+$('toEnd').onclick = $('replay').onclick = celebrate;
+$('stop').onclick = () => { party = !party; $('stop').textContent = party ? 'Stop fireworks' : 'Resume fireworks'; };
+$('back').onclick = () => { party = false; sparks = []; rockets = []; show('main'); };
+
+// ---------- canvas ----------
+const cv = $('fx'), g = cv.getContext('2d');
+let W, H, sparks = [], rockets = [], stars = [], floaters = [], shoot = null, px = 0, py = 0;
+const small = matchMedia('(max-width:700px)').matches, MAX = small ? 1500 : 3200;
+function resize() {
+  const d = Math.min(devicePixelRatio || 1, small ? 1.5 : 2);
+  W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px'; g.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', resize); resize();
+for (let i = 0; i < (small ? 90 : 180); i++) stars.push({ x: Math.random(), y: Math.random(), z: rnd(.3, 2), c: pick(['#fff', ...COLORS]) });
+for (let i = 0; i < (small ? 10 : 18); i++) floaters.push({ x: Math.random(), y: Math.random(), s: rnd(.01, .04), t: rnd(0, 9), e: i < 4 ? '🦋' : pick(['✦', '♥', '◇', '●']), c: pick(COLORS) });
+
+function spark(x, y, vx, vy, c, life = 1, grav = 60, size = 2) {
+  if (sparks.length < MAX) sparks.push({ x, y, vx, vy, c, life, grav, size });
+}
+function burst(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(0, 7), v = rnd(30, 250); spark(x, y, Math.cos(a) * v, Math.sin(a) * v, pick(COLORS), rnd(.5, 1.2)); } }
+function explode(x, y) {
+  const shape = pick(['sphere', 'ring', 'heart', 'star', 'willow', 'double', 'palm', 'spiral']), c = shape === 'willow' ? '#ffd23f' : pick(COLORS), c2 = pick(COLORS);
+  const n = small ? 60 : 110, power = rnd(110, small ? 180 : 270);
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2; let vx = Math.cos(a), vy = Math.sin(a), k = 1, col = c;
+    if (shape === 'sphere' || shape === 'willow') k = Math.sqrt(Math.random());
+    if (shape === 'double' && i % 2) { k = .5; col = c2; }
+    if (shape === 'star') k = .5 + .5 * Math.abs(Math.cos(a * 2.5));
+    if (shape === 'heart') { vx = Math.sin(a) ** 3; vy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16; }
+    if (shape === 'palm') { const b = (i % 9) / 9 * Math.PI * 2; vx = Math.cos(b); vy = Math.sin(b); k = .2 + i / n; }
+    if (shape === 'spiral') { vx = Math.cos(a * 3); vy = Math.sin(a * 3); k = .15 + i / n; }
+    const willow = shape === 'willow';
+    spark(x, y, vx * k * power, vy * k * power, col, willow ? rnd(2, 3) : rnd(1.2, 1.9), willow ? 90 : 45, rnd(1.5, 3));
+    if (i % 7 === 0 && sparks.length) sparks[sparks.length - 1].pop = true; // crackles
+  }
+  spark(x, y, 0, 0, '#fff', .18, 0, small ? 40 : 70); // flash
+  boom();
+}
+
+// quick crackers anywhere; edges=true keeps the letter readable
+function crackers(n, edges) {
+  for (let i = 0; i < n; i++) setTimeout(() => explode(
+    edges ? pick([.06, .94]) * W : rnd(.1, .9) * W, rnd(.08, edges ? .92 : .6) * H), i * 170);
+}
+
+// cracker sound made in the browser (follows the mute button)
+let ac, lastBoom = 0;
+addEventListener('pointerdown', () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); });
+function boom() {
+  if (!ac || bgm.muted || ac.currentTime - lastBoom < .12) return;
+  lastBoom = ac.currentTime;
+  const b = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.exp(-i / d.length * 9) + (Math.random() < .002 ? .6 : 0));
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain();
+  src.buffer = b; f.type = 'lowpass'; f.frequency.value = rnd(900, 3000); v.gain.value = .25;
+  src.connect(f); f.connect(v); v.connect(ac.destination); src.start();
+}
+
+// fireworks that spell a word
+function writeSky(word) {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = Math.min(W, 700) | 0; c.height = 110;
+  x.font = `900 ${Math.min(90, c.width / 5)}px sans-serif`; x.textAlign = 'center'; x.fillText(word, c.width / 2, 85);
+  const d = x.getImageData(0, 0, c.width, c.height).data, col = pick(COLORS);
+  for (let j = 0; j < c.height; j += 4) for (let i = 0; i < c.width; i += 4)
+    if (d[(j * c.width + i) * 4 + 3] > 128) spark((W - c.width) / 2 + i, H * .04 + j, 0, 0, col, rnd(2, 2.6), 3, 2.5);
+  boom();
+}
+const launch = () => rockets.push({ x: rnd(.08, .92) * W, y: H, top: rnd(.1, .55) * H, c: pick(COLORS) });
+
+addEventListener('pointermove', e => {
+  px = e.clientX / W - .5; py = e.clientY / H - .5;
+  for (let i = 0; i < 2; i++) spark(e.clientX, e.clientY, rnd(-30, 30), rnd(-30, 30), pick(COLORS), .5, 20);
+});
+addEventListener('pointerdown', e => burst(e.clientX, e.clientY, 25));
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, .1); last = now;
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'lighter';
+  for (const s of stars) {
+    g.globalAlpha = .3 + .5 * Math.abs(Math.sin(now / 900 * s.z + s.x * 20)); g.fillStyle = s.c;
+    g.fillRect(s.x * W - px * s.z * 25, s.y * H - py * s.z * 25, s.z, s.z);
+  }
+  g.globalAlpha = .55; g.textAlign = 'center';
+  for (const f of floaters) {
+    f.y = (f.y - f.s * dt + 1) % 1; g.fillStyle = f.c; g.font = (f.e === '●' ? 30 : 18) + 'px serif';
+    g.fillText(f.e, f.x * W + Math.sin(now / 1400 + f.t) * 40 - px * 40, f.y * H);
+  }
+  if (!shoot && Math.random() < dt / 2.5) shoot = { x: rnd(0, W), y: rnd(0, H / 2), l: 1 };
+  if (shoot) {
+    shoot.x += 600 * dt; shoot.y += 260 * dt; shoot.l -= dt;
+    g.globalAlpha = Math.max(shoot.l, 0); g.strokeStyle = '#fff'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(shoot.x, shoot.y); g.lineTo(shoot.x - 90, shoot.y - 39); g.stroke();
+    if (shoot.l <= 0) shoot = null;
+  }
+  if (party) {
+    elapsed += dt; wait -= dt;
+    if (wait <= 0) { launch(); if (Math.random() < .25) { launch(); launch(); } wait = rnd(.35, .85); }
+    // flower pots from the bottom corners
+    for (const fx of [.08, .92]) for (let i = 0; i < (small ? 2 : 4); i++) spark(fx * W, H, rnd(-60, 60), -rnd(.4, .85) * H, pick(['#ffd23f', '#fff3a0', '#ff6b3d']), rnd(.6, 1.2), H * .6, 2);
+    const t = elapsed % 20;
+    if (t < dt && elapsed > 1) crackers(9); // grand volley
+    if (t >= 8 && t - dt < 8) writeSky(pick(['NEETHU', '2027', 'NEETHU ❤']));
+    if (Math.random() < dt * 14) spark(rnd(0, W), -5, rnd(-25, 25), rnd(40, 90), pick(COLORS), 6, 5, 5); // confetti
+  }
+  if (document.body.dataset.scene === 'end') {
+    const left = Math.max(0, Math.ceil(120 - elapsed));
+    $('prog').style.width = Math.min(100, elapsed / 1.2) + '%';
+    $('clock').textContent = left ? `Celebration: ${left / 60 | 0}:${String(left % 60).padStart(2, '0')} to go` : 'Two magical minutes! The sky is still yours ✨';
+  }
+  rockets = rockets.filter(r => {
+    r.y -= H * .8 * dt; g.globalAlpha = 1; g.fillStyle = r.c; g.fillRect(r.x, r.y, 3, 14);
+    if (r.y > r.top) return true;
+    explode(r.x, r.y); return false;
+  });
+  sparks = sparks.filter(p => {
+    p.life -= dt;
+    if (p.life <= 0) { if (p.pop) for (let i = 0; i < 4; i++) spark(p.x, p.y, rnd(-70, 70), rnd(-70, 70), pick(['#fff', '#ffd23f']), rnd(.2, .5), 30, 1.5); return false; }
+    const ox = p.x, oy = p.y; p.vy += p.grav * dt; p.vx *= 1 - .7 * dt; p.vy *= 1 - .7 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    g.globalAlpha = Math.min(1, p.life); g.strokeStyle = p.c; g.lineWidth = p.size;
+    g.beginPath(); g.moveTo(ox, oy); g.lineTo(p.x, p.y + 1); g.stroke(); return true;
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+crackers(4); // welcome crackers
