@@ -150,3 +150,37 @@ body[data-scene=end] #balloons{display:block}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
 }
+
+/* ===== 3.0 ===== */
+body::before{content:"";position:fixed;inset:-20%;pointer-events:none;mix-blend-mode:screen;opacity:.5;animation:aurora 14s ease-in-out infinite alternate}
+body[data-scene=welcome]::before{background:radial-gradient(circle at 30% 65%,#ff62c855,transparent 25%),radial-gradient(circle at 72% 35%,#9d5cff66,transparent 28%)}
+body[data-scene=lock]::before{background:radial-gradient(circle at 50% 40%,#ffbf4766,transparent 30%),radial-gradient(circle at 20% 80%,#7b2cff77,transparent 25%)}
+body[data-scene=main]::before{background:linear-gradient(100deg,transparent 25%,#4dff9a44 40%,#20e6ff55 52%,#9d5cff44 64%,transparent 78%)}
+body[data-scene=end]::before{background:radial-gradient(ellipse at 50% 100%,#ffb30055,transparent 40%);opacity:.7}
+@keyframes aurora{to{transform:translate(6%,-5%) rotate(9deg) scale(1.15)}}
+.wipe{position:fixed;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;z-index:6;pointer-events:none;border:3px solid #ffe49a;box-shadow:0 0 30px #ff62c8,inset 0 0 20px #78f4ff;animation:wipe .9s ease-out forwards}
+@keyframes wipe{to{transform:scale(60);opacity:0}}
+#msg{font-size:clamp(1.375rem,2vw,1.625rem)}
+.paper{background-image:repeating-linear-gradient(7deg,#8a5a2008 0 1px,transparent 1px 4px),linear-gradient(145deg,#fffdf7,#fff0f8 48%,#e6faff);overflow:hidden}
+.paper h3{position:relative}
+#close{z-index:3}
+.card::after{content:"✦    ·   ✧\A\A ·        ✦\A\A✧     ·    ✦";white-space:pre;position:absolute;inset:-22px;z-index:3;pointer-events:none;color:#ffe49a;text-shadow:0 0 10px #ff62c8;font-size:1.5rem;display:flex;justify-content:space-between;animation:twinkle 2.4s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.25;transform:translateY(6px)}}
+.card.closing{animation:fold .5s ease-in forwards}
+@keyframes fold{40%{transform:rotateX(55deg) scale(.8)}to{transform:translate(var(--x),var(--y)) scale(.1) rotateX(90deg);opacity:0}}
+.obj.picked{box-shadow:0 0 50px 12px var(--c);filter:brightness(1.6)}
+.note{display:inline-block}.playing .note{animation:spin 2s linear infinite}
+#play{min-width:108px}#mute{right:128px}
+.heart-balloon{font-size:0;height:calc(var(--size)*2.4);filter:drop-shadow(0 8px 10px #0007) drop-shadow(0 0 14px var(--glow));animation-iteration-count:1;animation-fill-mode:both}
+.heart-balloon::after{display:none}.heart-balloon svg{width:100%;height:100%;overflow:visible}
+.heart-balloon path.str{fill:none;stroke:#fff9;stroke-width:1.2;transform-origin:50px 88px;animation:string 2.6s ease-in-out infinite alternate}
+@keyframes string{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+#yearIntro::before{content:"";position:absolute;inset:-60%;z-index:-1;background:repeating-conic-gradient(transparent 0 9deg,#ffd76a22 12deg,#ff62c822 15deg,transparent 19deg);mask:radial-gradient(#000,transparent 55%);animation:spin 18s linear infinite}
+#yearIntro{overflow:hidden;isolation:isolate}
+.year-digits span{text-shadow:none;filter:drop-shadow(0 3px 0 #a84b00) drop-shadow(0 7px 0 #6d1d63) drop-shadow(0 0 28px #ffb52f)}
+body.intro #fx{z-index:6}
+#flash{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle,#fff2c0,transparent 70%);opacity:0}
+.hidden-tab *,.hidden-tab *::before,.hidden-tab::before{animation-play-state:paused!important}
+@media(max-width:700px){#msg{font-size:clamp(1.125rem,5vw,1.375rem)}.card::after{inset:-8px}}
+#msg{flex:1 1 auto;min-height:4rem}.paper h3,.paper nav,#close{flex-shrink:0}
+body:has(#modal.on) #fx{z-index:1}body.intro #fx{opacity:.5}
