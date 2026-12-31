@@ -76,7 +76,7 @@ function openLetter(i, from) {
   $('toEnd').hidden = seen.size < keys.length;
   burst(innerWidth / 2, innerHeight / 2, 80); crackers(3, true); setTimeout(() => $('modal').classList.contains('on') && crackers(5, true), 1400);
 }
-function closeLetter() { clearTimeout(openLetter.t); clearInterval(typing.get($('msg'))); $('modal').classList.remove('on'); crackers(2); }
+function closeLetter() { clearTimeout(openLetter.t); clearInterval(typing.get($('msg'))); $('modal').classList.remove('on'); crackers(3); }
 $('close').onclick = closeLetter;
 $('prev').onclick = () => current && openLetter(current - 1);
 $('next').onclick = () => current < keys.length - 1 ? openLetter(current + 1) : celebrate();
@@ -88,16 +88,46 @@ function celebrate() {
   closeLetter(); show('end'); playMusic();
   party = true; elapsed = 0; wait = 0; sparks = []; rockets = [];
   $('stop').textContent = 'Stop fireworks';
-  type($('final'), M.finalMessage); crackers(10);
+  type($('final'), M.finalMessage);
+  launchHeartBalloons();
+  const intro = $('yearIntro');
+  intro.classList.remove('play'); void intro.offsetWidth; intro.classList.add('play');
+  crackers(14);
+  setTimeout(() => { if (document.body.dataset.scene === 'end') { crackers(12); writeSky('2027'); } }, 1850);
 }
 $('toEnd').onclick = $('replay').onclick = celebrate;
 $('stop').onclick = () => { party = !party; $('stop').textContent = party ? 'Stop fireworks' : 'Resume fireworks'; };
-$('back').onclick = () => { party = false; sparks = []; rockets = []; show('main'); };
+$('back').onclick = () => { party = false; sparks = []; rockets = []; if(balloonTimer) clearInterval(balloonTimer); $('balloons').innerHTML=''; show('main'); };
 
 // ---------- canvas ----------
 const cv = $('fx'), g = cv.getContext('2d');
 let W, H, sparks = [], rockets = [], stars = [], floaters = [], shoot = null, px = 0, py = 0;
 const small = matchMedia('(max-width:700px)').matches, MAX = small ? 1500 : 3200;
+
+// Floating heart balloons are created only for the finale.
+let balloonTimer = null;
+function launchHeartBalloons() {
+  const layer = $('balloons');
+  layer.innerHTML = '';
+  if (balloonTimer) clearInterval(balloonTimer);
+  const colors = ['#ff4f9a','#ff315f','#c66bff','#ffcf69','#ff79d7'];
+  const addBalloon = () => {
+    const el = document.createElement('span');
+    el.className = 'heart-balloon';
+    const size = rnd(30, small ? 58 : 82);
+    el.textContent = pick(['♥','💗','💖']);
+    el.style.left = rnd(2,96)+'%';
+    el.style.setProperty('--size',size+'px');
+    el.style.setProperty('--glow',pick(colors));
+    el.style.color = pick(colors);
+    el.style.setProperty('--duration',rnd(12,21)+'s');
+    el.style.setProperty('--delay',rnd(-4,0)+'s');
+    layer.append(el);
+    setTimeout(()=>el.remove(),22000);
+  };
+  for(let i=0;i<(small?7:12);i++) addBalloon();
+  balloonTimer = setInterval(()=>{ if(document.body.dataset.scene==='end') addBalloon(); },small?1250:850);
+}
 function resize() {
   const d = Math.min(devicePixelRatio || 1, small ? 1.5 : 2);
   W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d;
@@ -112,21 +142,25 @@ function spark(x, y, vx, vy, c, life = 1, grav = 60, size = 2) {
 }
 function burst(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(0, 7), v = rnd(30, 250); spark(x, y, Math.cos(a) * v, Math.sin(a) * v, pick(COLORS), rnd(.5, 1.2)); } }
 function explode(x, y) {
-  const shape = pick(['sphere', 'ring', 'heart', 'star', 'willow', 'double', 'palm', 'spiral']), c = shape === 'willow' ? '#ffd23f' : pick(COLORS), c2 = pick(COLORS);
-  const n = small ? 60 : 110, power = rnd(110, small ? 180 : 270);
+  const shape = pick(['sphere','ring','heart','star','willow','double','palm','spiral','chrysanthemum','peony']);
+  const c = shape === 'willow' ? '#ffd23f' : pick(COLORS), c2 = pick(COLORS);
+  const n = small ? 82 : 150, power = rnd(135, small ? 215 : 315);
   for (let i = 0; i < n; i++) {
     const a = i / n * Math.PI * 2; let vx = Math.cos(a), vy = Math.sin(a), k = 1, col = c;
-    if (shape === 'sphere' || shape === 'willow') k = Math.sqrt(Math.random());
+    if (shape === 'sphere' || shape === 'willow' || shape === 'chrysanthemum') k = Math.sqrt(Math.random());
     if (shape === 'double' && i % 2) { k = .5; col = c2; }
-    if (shape === 'star') k = .5 + .5 * Math.abs(Math.cos(a * 2.5));
-    if (shape === 'heart') { vx = Math.sin(a) ** 3; vy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16; }
-    if (shape === 'palm') { const b = (i % 9) / 9 * Math.PI * 2; vx = Math.cos(b); vy = Math.sin(b); k = .2 + i / n; }
-    if (shape === 'spiral') { vx = Math.cos(a * 3); vy = Math.sin(a * 3); k = .15 + i / n; }
+    if (shape === 'star') k = .38 + .62 * Math.abs(Math.cos(a * 2.5));
+    if (shape === 'heart') { vx = Math.sin(a) ** 3; vy = -(13 * Math.cos(a) - 5 * Math.cos(2*a) - 2 * Math.cos(3*a) - Math.cos(4*a)) / 16; }
+    if (shape === 'palm') { const b = (i % 11) / 11 * Math.PI * 2; vx = Math.cos(b); vy = Math.sin(b); k = .25 + i/n; }
+    if (shape === 'spiral') { vx = Math.cos(a*3); vy = Math.sin(a*3); k = .18 + i/n; }
+    if (shape === 'peony') k = .55 + Math.random()*.45;
     const willow = shape === 'willow';
-    spark(x, y, vx * k * power, vy * k * power, col, willow ? rnd(2, 3) : rnd(1.2, 1.9), willow ? 90 : 45, rnd(1.5, 3));
-    if (i % 7 === 0 && sparks.length) sparks[sparks.length - 1].pop = true; // crackles
+    spark(x,y,vx*k*power,vy*k*power,col,willow?rnd(2.4,3.5):rnd(1.25,2.1),willow?72:52,rnd(1.5,3.2));
+    if (i % 5 === 0 && sparks.length) sparks[sparks.length-1].pop = true;
+    if (i % 3 === 0) spark(x,y,vx*k*power*.55,vy*k*power*.55,c2,rnd(.8,1.4),45,1.2);
   }
-  spark(x, y, 0, 0, '#fff', .18, 0, small ? 40 : 70); // flash
+  spark(x,y,0,0,'#fff',.2,0,small?48:78);
+  for(let j=0;j<(small?18:32);j++){const a=j/32*Math.PI*2; spark(x,y,Math.cos(a)*power*.55,Math.sin(a)*power*.55,'#fff1b8',rnd(.7,1.2),35,1.1);}
   boom();
 }
 
@@ -190,12 +224,12 @@ function frame(now) {
   }
   if (party) {
     elapsed += dt; wait -= dt;
-    if (wait <= 0) { launch(); if (Math.random() < .25) { launch(); launch(); } wait = rnd(.35, .85); }
+    if (wait <= 0) { launch(); if (Math.random() < .42) { launch(); if (Math.random() < .45) launch(); } wait = rnd(.22, .58); }
     // flower pots from the bottom corners
     for (const fx of [.08, .92]) for (let i = 0; i < (small ? 2 : 4); i++) spark(fx * W, H, rnd(-60, 60), -rnd(.4, .85) * H, pick(['#ffd23f', '#fff3a0', '#ff6b3d']), rnd(.6, 1.2), H * .6, 2);
-    const t = elapsed % 20;
-    if (t < dt && elapsed > 1) crackers(9); // grand volley
-    if (t >= 8 && t - dt < 8) writeSky(pick(['NEETHU', '2027', 'NEETHU ❤']));
+    const t = elapsed % 14;
+    if (t < dt && elapsed > 1) crackers(small ? 7 : 11); // grand volley
+    if (t >= 6 && t - dt < 6) writeSky(pick(['2027', 'HAPPY NEW YEAR', 'NEETHU ❤']));
     if (Math.random() < dt * 14) spark(rnd(0, W), -5, rnd(-25, 25), rnd(40, 90), pick(COLORS), 6, 5, 5); // confetti
   }
   if (document.body.dataset.scene === 'end') {
