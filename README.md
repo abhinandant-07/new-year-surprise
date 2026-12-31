@@ -34,3 +34,13 @@ Use only music you have permission to use. The included tune was generated for t
 ## About the password
 It is checked in the browser, so anyone who views the source can find it and the messages.
 It keeps the surprise fun, not secure. A public repository also shows your messages, so avoid private details.
+
+
+## Version 2.0 visual upgrades
+- Larger, more readable letter text (desktop and mobile).
+- More varied, denser multi-pattern fireworks.
+- Floating heart balloons during the finale.
+- Cinematic 2027 number entrance.
+- Enhanced animated gradients, glass effects and transitions.
+
+Note: the original project references `assets/music/background-music.mp3`, but that audio file was not included in the supplied project files. Add your own licensed audio at that exact path to enable background music.
